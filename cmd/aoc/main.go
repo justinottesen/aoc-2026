@@ -15,6 +15,7 @@ type args struct {
 	day   int
 	part  int
 	input string
+	fetch bool
 }
 
 var days = map[int]map[int]aoc.Solver{
@@ -28,6 +29,7 @@ func main() {
 	flag.IntVar(&args.day, "day", -1, "day to run")
 	flag.IntVar(&args.part, "part", -1, "part to run")
 	flag.StringVar(&args.input, "input", "", "input file")
+	flag.BoolVar(&args.fetch, "fetch", false, "whether to fetch the real input")
 
 	flag.Parse()
 
@@ -41,9 +43,21 @@ func main() {
 		log.Fatalf("Part %d unspecified, invalid, or not implemented", args.part)
 	}
 
+	if args.fetch {
+		if args.input != "" {
+			log.Fatalf("input and fetch arguments are mutually exclusive")
+		}
+		fetched, err := aoc.Fetch(args.day)
+		if err != nil {
+			log.Fatal(err)
+		}
+		args.input = fetched
+	}
+
 	if args.input == "" {
 		log.Fatalf("Input file is required")
 	}
+
 	solution, err := aoc.Run(args.input, solver)
 	if err != nil {
 		log.Fatal(err)
