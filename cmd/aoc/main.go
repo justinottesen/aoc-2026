@@ -23,7 +23,7 @@ type Solver func(io.Reader) (string, error)
 var days = map[int]map[int]Solver{
 	1: {1: day01.Part1, 2: day01.Part2},
 	2: {1: day02.Part1, 2: day02.Part2},
-	3: {1: day03.Part1},
+	3: {1: day03.Part1, 2: day03.Part2},
 }
 
 func main() {
