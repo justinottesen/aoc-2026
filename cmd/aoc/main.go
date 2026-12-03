@@ -3,10 +3,9 @@ package main
 import (
 	"flag"
 	"fmt"
-	"io"
 	"log"
-	"os"
 
+	"github.com/justinottesen/aoc-2026/internal/aoc"
 	"github.com/justinottesen/aoc-2026/internal/day01"
 	"github.com/justinottesen/aoc-2026/internal/day02"
 	"github.com/justinottesen/aoc-2026/internal/day03"
@@ -18,9 +17,7 @@ type args struct {
 	input string
 }
 
-type Solver func(io.Reader) (string, error)
-
-var days = map[int]map[int]Solver{
+var days = map[int]map[int]aoc.Solver{
 	1: {1: day01.Part1, 2: day01.Part2},
 	2: {1: day02.Part1, 2: day02.Part2},
 	3: {1: day03.Part1, 2: day03.Part2},
@@ -47,13 +44,7 @@ func main() {
 	if args.input == "" {
 		log.Fatalf("Input file is required")
 	}
-	file, err := os.Open(args.input)
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer file.Close()
-
-	solution, err := solver(file)
+	solution, err := aoc.Run(args.input, solver)
 	if err != nil {
 		log.Fatal(err)
 	}
