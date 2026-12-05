@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"io"
+	"math"
 	"strconv"
 	"strings"
 )
@@ -13,18 +14,19 @@ type Button struct {
 	fn  func(int) (int, error)
 }
 
-var identity Button = Button{
-	val: "_",
-	fn:  func(i int) (int, error) { return i, nil },
+func Part1(input io.Reader) (string, error) {
+	return solution(input, math.MaxInt, 3)
 }
 
-func Part1(input io.Reader) (string, error) {
+func Part2(input io.Reader) (string, error) {
+	return solution(input, 9999, math.MaxInt)
+}
+
+func solution(input io.Reader, max_val int, max_presses int) (string, error) {
 	scanner := bufio.NewScanner(input)
 	scanner.Split(bufio.ScanWords)
 
-	buttons := []Button{
-		identity,
-	}
+	buttons := []Button{}
 	for scanner.Scan() {
 		button := scanner.Text()
 		switch {
@@ -79,38 +81,34 @@ func Part1(input io.Reader) (string, error) {
 		}
 	}
 
-	generated := make(map[int]struct{})
-
-	k := 3
-
-	current := []*Button{
-		&buttons[0], &buttons[0], &buttons[0],
+	type state struct {
+		value   int
+		presses int
 	}
-	var generate func(int) error
-	generate = func(index int) error {
-		if index == k {
-			value := 0
-			for i := range k {
-				if next, err := current[i].fn(value); err != nil {
-					return err
-				} else {
-					value = next
-				}
-			}
-			generated[value] = struct{}{}
-			return nil
-		}
+
+	generated := map[int]int{0: 0}
+	queue := []state{{value: 0, presses: 0}}
+
+	for len(queue) > 0 {
+		curr := queue[0]
+		queue = queue[1:]
 
 		for _, button := range buttons {
-			current[index] = &button
-			if err := generate(index + 1); err != nil {
-				return err
+			next, err := button.fn(curr.value)
+			if err != nil {
+				return "", err
+			}
+			if next > max_val {
+				continue
+			}
+			if _, visited := generated[next]; visited {
+				continue
+			}
+			if curr.presses < max_presses {
+				generated[next] = curr.presses + 1
+				queue = append(queue, state{value: next, presses: curr.presses + 1})
 			}
 		}
-		return nil
-	}
-	if err := generate(0); err != nil {
-		return "", err
 	}
 
 	total := 0
