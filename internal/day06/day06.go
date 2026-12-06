@@ -2,6 +2,7 @@ package day06
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
 	"slices"
@@ -12,6 +13,14 @@ import (
 type Graph map[int]map[int]struct{}
 
 func Part1(input io.Reader) (string, error) {
+	return solution(input, false)
+}
+
+func Part2(input io.Reader) (string, error) {
+	return solution(input, true)
+}
+
+func solution(input io.Reader, part2 bool) (string, error) {
 	scanner := bufio.NewScanner(input)
 
 	graph := make(Graph)
@@ -85,10 +94,16 @@ func Part1(input io.Reader) (string, error) {
 		}
 	}
 
-	for j := range size/2 + 1 {
+	for j := range size - 1 {
 		for i := range size {
+			lastRow := j == size-2
+			sideCol := i == 0 || i == size-1
+
 			pool := &middle
-			if i == 0 || i == size-1 {
+			switch {
+			case lastRow && sideCol:
+				pool = &corners
+			case lastRow || sideCol:
 				pool = &edges
 			}
 			for adjacent := range graph[grid[j][i]] {
@@ -101,5 +116,72 @@ func Part1(input io.Reader) (string, error) {
 		}
 	}
 
-	return strconv.Itoa(grid[size/2][size/2]), nil
+	if !part2 {
+		return strconv.Itoa(grid[size/2][size/2]), nil
+	}
+
+	type pos struct {
+		x int
+		y int
+	}
+
+	pos1 := pos{}
+	pos2 := pos{}
+	pos3 := pos{}
+	pos2026 := pos{}
+
+	for j := range size {
+		for i := range size {
+			switch grid[j][i] {
+			case 1:
+				pos1 = pos{x: j, y: i}
+			case 2:
+				pos2 = pos{x: j, y: i}
+			case 3:
+				pos3 = pos{x: j, y: i}
+			case 2026:
+				pos2026 = pos{x: j, y: i}
+			}
+		}
+	}
+
+	rotations := []pos{
+		{x: 1, y: 1},
+		{x: -1, y: 1},
+		{x: -1, y: -1},
+		{x: 1, y: -1},
+	}
+
+	reflections := []pos{
+		{x: 1, y: 1},
+		{x: -1, y: -1},
+	}
+
+	apply := func(in pos, ops ...pos) pos {
+		for _, op := range ops {
+			in = pos{x: in.x * op.x, y: in.y * op.y}
+		}
+		return in
+	}
+
+	for _, reflection := range reflections {
+		for _, rotation := range rotations {
+			pos1R := apply(pos1, reflection, rotation)
+			pos2R := apply(pos2, reflection, rotation)
+			pos3R := apply(pos3, reflection, rotation)
+			pos2026R := apply(pos2026, reflection, rotation)
+
+			t := pos{x: 47 - pos1R.x, y: 30 - pos1R.y}
+
+			pos2T := pos{x: pos2R.x + t.x, y: pos2R.y + t.y}
+			pos3T := pos{x: pos3R.x + t.x, y: pos3R.y + t.y}
+			pos2026T := pos{x: pos2026R.x + t.x, y: pos2026R.y + t.y}
+
+			if pos2T.x == 29 && pos2T.y == 59 && pos3T.x == 56 && pos3T.y == 35 {
+				return fmt.Sprintf("%d,%d", pos2026T.x, pos2026T.y), nil
+			}
+		}
+	}
+
+	return "", errors.New("Couldn't find transformation")
 }
