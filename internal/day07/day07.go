@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"io"
+	"math/big"
 	"strings"
 )
 
@@ -30,57 +31,139 @@ type Relation struct {
 type Relations map[string]Relation
 
 func Part1(input io.Reader) (string, error) {
+	return solution(input, "SHOVEL")
+}
+
+func Part2(input io.Reader) (string, error) {
+	return solution(input, "X")
+}
+func solution(input io.Reader, x string) (string, error) {
 	scanner := bufio.NewScanner(input)
 
-	relations := make(Relations)
+	// Every line becomes one linear equation over the points:
+	//   sum(coef[i] * P[i]) = (rx, ry)
+	type equation struct {
+		coef   map[int]int64
+		rx, ry int64
+	}
+	var equations []equation
+
+	ids := make(map[string]int)
+	id := func(name string) int {
+		if i, ok := ids[name]; ok {
+			return i
+		}
+		ids[name] = len(ids)
+		return ids[name]
+	}
 
 	for scanner.Scan() {
 		line := scanner.Text()
-		var relation Relation
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		eq := equation{coef: make(map[int]int64)}
+		var a, b, c string
 		switch {
-		case strings.Contains(line, "at"):
-			relation.kind = At
-			if n, err := fmt.Sscanf(line, "%s is at %d,%d", &relation.result, &relation.point.x, &relation.point.y); err != nil {
-				return "", err
-			} else if n != 3 {
-				return "", fmt.Errorf("invalid line %s", line)
+		case strings.Contains(line, " is at "):
+			// A = (x, y)
+			if _, err := fmt.Sscanf(line, "%s is at %d,%d", &a, &eq.rx, &eq.ry); err != nil {
+				return "", fmt.Errorf("invalid line %q: %w", line, err)
 			}
-		case strings.Contains(line, "from"):
-			relation.kind = From
-			if n, err := fmt.Sscanf(line, "%s is %d,%d from %s", &relation.result, &relation.point.x, &relation.point.y, &relation.dep1); err != nil {
-				return "", err
-			} else if n != 4 {
-				return "", fmt.Errorf("invalid line %s", line)
+			eq.coef[id(a)] += 1
+		case strings.Contains(line, " from "):
+			// A - B = (dx, dy)
+			if _, err := fmt.Sscanf(line, "%s is %d,%d from %s", &a, &eq.rx, &eq.ry, &b); err != nil {
+				return "", fmt.Errorf("invalid line %q: %w", line, err)
 			}
-		case strings.Contains(line, "between"):
-			relation.kind = Between
-			if n, err := fmt.Sscanf(line, "%s is between %s and %s", &relation.result, &relation.dep1, &relation.dep2); err != nil {
-				return "", err
-			} else if n != 3 {
-				return "", fmt.Errorf("invalid line %s", line)
+			eq.coef[id(a)] += 1
+			eq.coef[id(b)] -= 1
+		case strings.Contains(line, " is between "):
+			// 2A - B - C = (0, 0)
+			if _, err := fmt.Sscanf(line, "%s is between %s and %s", &a, &b, &c); err != nil {
+				return "", fmt.Errorf("invalid line %q: %w", line, err)
 			}
+			eq.coef[id(a)] += 2
+			eq.coef[id(b)] -= 1
+			eq.coef[id(c)] -= 1
+		default:
+			return "", fmt.Errorf("invalid line %q", line)
 		}
-
-		relations[relation.result] = relation
+		equations = append(equations, eq)
+	}
+	if err := scanner.Err(); err != nil {
+		return "", err
 	}
 
-	var find func(string) Point
-	find = func(name string) Point {
-		switch relation := relations[name]; relation.kind {
-		case At:
-			return relation.point
-		case From:
-			dep := find(relation.dep1)
-			return Point{x: dep.x + relation.point.x, y: dep.y + relation.point.y}
-		case Between:
-			dep1 := find(relation.dep1)
-			dep2 := find(relation.dep2)
-			return Point{x: (dep1.x + dep2.x) / 2, y: (dep1.y + dep2.y) / 2}
-		}
-		panic("missing point")
+	target, ok := ids[x]
+	if !ok {
+		return "", fmt.Errorf("Point %s not found", x)
 	}
 
-	shovel := find("SHOVEL")
+	// Build the augmented matrix: n coefficient columns, then the x and y right-hand sides.
+	n := len(ids)
+	m := make([][]*big.Rat, len(equations))
+	for r, eq := range equations {
+		m[r] = make([]*big.Rat, n+2)
+		for c := range m[r] {
+			m[r][c] = new(big.Rat)
+		}
+		for c, v := range eq.coef {
+			m[r][c].SetInt64(v)
+		}
+		m[r][n].SetInt64(eq.rx)
+		m[r][n+1].SetInt64(eq.ry)
+	}
 
-	return fmt.Sprintf("%d,%d", shovel.x, shovel.y), nil
+	// Gauss-Jordan elimination to reduced row echelon form.
+	pivotRow := make(map[int]int) // column -> row holding its pivot
+	row := 0
+	for col := 0; col < n && row < len(m); col++ {
+		p := -1
+		for r := row; r < len(m); r++ {
+			if m[r][col].Sign() != 0 {
+				p = r
+				break
+			}
+		}
+		if p < 0 {
+			continue
+		}
+		m[row], m[p] = m[p], m[row]
+		inv := new(big.Rat).Inv(m[row][col])
+		for c := col; c < n+2; c++ {
+			m[row][c].Mul(m[row][c], inv)
+		}
+		for r := range m {
+			if r == row || m[r][col].Sign() == 0 {
+				continue
+			}
+			f := new(big.Rat).Set(m[r][col])
+			for c := col; c < n+2; c++ {
+				m[r][c].Sub(m[r][c], new(big.Rat).Mul(f, m[row][c]))
+			}
+		}
+		pivotRow[col] = row
+		row++
+	}
+
+	// Rows below the last pivot are all-zero on the left; a non-zero right-hand side is a contradiction.
+	for r := row; r < len(m); r++ {
+		if m[r][n].Sign() != 0 || m[r][n+1].Sign() != 0 {
+			return "", fmt.Errorf("the relations contradict each other")
+		}
+	}
+
+	// The target is determined only if its row depends on no free (non-pivot) point.
+	r, ok := pivotRow[target]
+	if !ok {
+		return "", fmt.Errorf("Point %s could not be determined", x)
+	}
+	for c := 0; c < n; c++ {
+		if c != target && m[r][c].Sign() != 0 {
+			return "", fmt.Errorf("Point %s could not be determined", x)
+		}
+	}
+
+	return fmt.Sprintf("%s,%s", m[r][n].RatString(), m[r][n+1].RatString()), nil
 }
