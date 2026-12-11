@@ -15,6 +15,7 @@ import (
 	"github.com/justinottesen/aoc-2026/internal/day07"
 	"github.com/justinottesen/aoc-2026/internal/day08"
 	"github.com/justinottesen/aoc-2026/internal/day09"
+	"github.com/justinottesen/aoc-2026/internal/day10"
 )
 
 type args struct {
@@ -25,15 +26,16 @@ type args struct {
 }
 
 var days = map[int]map[int]aoc.Solver{
-	1: {1: day01.Part1, 2: day01.Part2},
-	2: {1: day02.Part1, 2: day02.Part2},
-	3: {1: day03.Part1, 2: day03.Part2},
-	4: {1: day04.Part1, 2: day04.Part2},
-	5: {1: day05.Part1, 2: day05.Part2},
-	6: {1: day06.Part1, 2: day06.Part2},
-	7: {1: day07.Part1, 2: day07.Part2},
-	8: {1: day08.Part1, 2: day08.Part2},
-	9: {1: day09.Part1, 2: day09.Part2},
+	1:  {1: day01.Part1, 2: day01.Part2},
+	2:  {1: day02.Part1, 2: day02.Part2},
+	3:  {1: day03.Part1, 2: day03.Part2},
+	4:  {1: day04.Part1, 2: day04.Part2},
+	5:  {1: day05.Part1, 2: day05.Part2},
+	6:  {1: day06.Part1, 2: day06.Part2},
+	7:  {1: day07.Part1, 2: day07.Part2},
+	8:  {1: day08.Part1, 2: day08.Part2},
+	9:  {1: day09.Part1, 2: day09.Part2},
+	10: {1: day10.Part1},
 }
 
 func main() {
