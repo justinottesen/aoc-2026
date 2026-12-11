@@ -35,7 +35,7 @@ var days = map[int]map[int]aoc.Solver{
 	7:  {1: day07.Part1, 2: day07.Part2},
 	8:  {1: day08.Part1, 2: day08.Part2},
 	9:  {1: day09.Part1, 2: day09.Part2},
-	10: {1: day10.Part1},
+	10: {1: day10.Part1, 2: day10.Part2},
 }
 
 func main() {

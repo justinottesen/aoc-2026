@@ -12,8 +12,9 @@ type point struct {
 
 const inf = int(1e9)
 
-func Part1(input io.Reader) (string, error) {
+var dirs = [4]point{{-1, 0}, {1, 0}, {0, -1}, {0, 1}}
 
+func parseMaps(input io.Reader) [][]string {
 	var maps [][]string
 	var cur []string
 
@@ -32,6 +33,12 @@ func Part1(input io.Reader) (string, error) {
 	if len(cur) > 0 {
 		maps = append(maps, cur)
 	}
+	return maps
+}
+
+func Part1(input io.Reader) (string, error) {
+
+	maps := parseMaps(input)
 
 	total := 1
 	for _, m := range maps {
@@ -80,7 +87,6 @@ func bfs(grid []string, src point) [][]int {
 	}
 	dist[src.r][src.c] = 0
 	queue := []point{src}
-	dirs := [4]point{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}
 	for len(queue) > 0 {
 		p := queue[0]
 		queue = queue[1:]
